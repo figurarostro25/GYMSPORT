@@ -23,6 +23,9 @@
   qa('img[src$="s1.webp"], img[src$="s2.webp"]').forEach(image => {
     image.src = image.src.replace(/s([12])\.webp$/, 's$1.jpg');
   });
+  qa('img[src$="iss-hero.jpg"]').forEach(image => {
+    image.src = image.src.replace('iss-hero.jpg', 'iss-hero-optimized.jpg');
+  });
   // The intro appears once per browser tab session, only on the home page.
   const root = document.documentElement;
   const intro = q('.intro');
