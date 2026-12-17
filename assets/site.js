@@ -18,6 +18,11 @@
     snow.appendChild(flake);
   }
   document.body.appendChild(snow);
+  // Use the sharper operational photographs supplied for this version while
+  // keeping the original HTML paths backward-compatible.
+  qa('img[src$="s1.webp"], img[src$="s2.webp"]').forEach(image => {
+    image.src = image.src.replace(/s([12])\.webp$/, 's$1.jpg');
+  });
   // The intro appears once per browser tab session, only on the home page.
   const root = document.documentElement;
   const intro = q('.intro');
