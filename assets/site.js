@@ -80,6 +80,38 @@
     dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
     dialog.addEventListener('close',()=>opener?.focus());
   }
+  // Native anchors remain readable when scripting is disabled.
+  const shelf = q('.shelf');
+  if (shelf) {
+    const links = qa('a',shelf);
+    const panels = links.map(link=>document.getElementById(link.hash.slice(1)));
+    const syncService = () => {
+      const selected = links.findIndex(link=>link.hash===location.hash);
+      const active = selected < 0 ? panels.findIndex(panel=>!panel.hidden) : selected;
+      links.forEach((link,i)=>{
+        panels[i].hidden = i!==active;
+        if(i===active) link.setAttribute('aria-current','true');
+        else link.removeAttribute('aria-current');
+      });
+      if (selected>=0) shelf.scrollIntoView({block:'start',behavior:'instant'});
+    };
+    syncService();
+    window.addEventListener('hashchange',syncService);
+    window.addEventListener('load',syncService,{once:true});
+    shelf.addEventListener('click',e=>{
+      const link=e.target.closest('a');
+      if(link && link.hash===location.hash && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        syncService();
+      }
+    });
+  }
+  const service = q('select[name=service]');
+  if (service) {
+    if(location.hash==='#consulta') window.addEventListener('load',()=>q('#consulta').scrollIntoView({block:'start',behavior:'instant'}),{once:true});
+    const requested = new URLSearchParams(location.search).get('servicio');
+    if (!service.value && requested && Array.from(service.options).some(opt=>opt.value===requested)) service.value=requested;
+  }
   // Static hosting: prepare a mail in the visitor's email app; never misrepresent it as sent.
   qa('[data-mail-form]').forEach(form => {
     const file = q('[type=file]',form);
@@ -92,10 +124,10 @@
       e.preventDefault();
       if(!form.reportValidity())return;
       const data=new FormData(form), recruit=form.dataset.mailForm==='recruitment';
-      const subject=recruit?'Solicitud de reclutamiento — '+data.get('position'):'Consulta desde la página web';
+      const subject=recruit?'Solicitud de reclutamiento — '+data.get('position'):'Consulta — '+service.selectedOptions[0].textContent;
       const body=['Nombre: '+data.get('name'),'Correo: '+data.get('email'),'Teléfono: '+(data.get('phone')||'No indicado')];
       if(recruit) body.push('Puesto de interés: '+data.get('position'),'Hoja de vida: '+(file?.files?.[0]?.name||'PDF pendiente de adjuntar'), '', 'Adjunto mi hoja de vida en PDF.');
-      else body.push('',String(data.get('message')));
+      else body.push('Servicio: '+service.selectedOptions[0].textContent,'',String(data.get('message')));
       const url='mailto:info@isspanama.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body.join('\n'));
       q('.form-status',form).textContent=recruit?'Se ha preparado el correo. Adjunte el PDF manualmente en su aplicación de correo antes de enviarlo.':'Se ha preparado el correo. Revise el mensaje en su aplicación de correo y pulse Enviar.';
       window.location.href=url;
